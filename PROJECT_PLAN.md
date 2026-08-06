@@ -271,6 +271,8 @@ Plan trips, record completed trips, and add dates, actual mileage, ratings, rank
 
 Add the gear library, reusable packing lists, trip-specific loadouts, item feedback, and calculated gear mileage.
 
+**Decision (2026-08-06):** packing lists and pack-weight math are handled by pairing with [Mahonia](https://mahonia.app), a free, open-source gear-list and pack-weight tracker — a trip in Summit stores a link to its Mahonia packing list rather than rebuilding those features. Summit's own gear work narrows to what nothing else offers: per-trip gear feedback ("too heavy", "not warm enough") and gear mileage calculated from completed trips.
+
 ### Phase 4 — Use it anywhere
 
 Only if useful, add an account, private cloud storage, multi-device syncing, and optional sharing. This is the point where a database and a host such as Vercel may become appropriate.
