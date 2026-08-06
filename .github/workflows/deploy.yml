@@ -25,8 +25,12 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      # Plain install rather than npm ci: this npm version writes a lock file
+      # it then refuses to verify for two nested helper packages (cac and
+      # commander under @bomb.sh/tab). npm install applies the same pinned
+      # versions and handles those two correctly.
       - name: Install
-        run: npm ci
+        run: npm install --no-audit --no-fund
       - name: Test
         run: npm test
       - name: Build the site
