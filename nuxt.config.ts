@@ -8,7 +8,7 @@ export default defineNuxtConfig({
       title: 'Summit',
       meta: [
         { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
-        { name: 'theme-color', content: '#2f5d3a' },
+        { name: 'theme-color', content: '#000000' },
         { name: 'apple-mobile-web-app-capable', content: 'yes' },
         { name: 'apple-mobile-web-app-title', content: 'Summit' },
       ],
@@ -34,8 +34,8 @@ export default defineNuxtConfig({
       short_name: 'Summit',
       description: 'Your personal trail, trip, and gear journal.',
       display: 'standalone',
-      background_color: '#f6f4ef',
-      theme_color: '#2f5d3a',
+      background_color: '#000000',
+      theme_color: '#000000',
       icons: [
         { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
         { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
