@@ -78,6 +78,9 @@ async function applyImport() {
         const merged = { ...existing }
         for (const [k, v] of Object.entries(row.trail)) {
           if (k === 'id' || k === 'createdAt' || k === 'sources' || k === 'flags') continue
+          // A file without a Status column must not reset a trail's status:
+          // 'idea' is only the parser's default, not something the file said.
+          if (k === 'status' && !row.raw.status) continue
           if (v !== '' && v !== null && !(Array.isArray(v) && v.length === 0)) (merged as any)[k] = v
         }
         merged.sources = [...existing.sources, ...row.trail.sources]

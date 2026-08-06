@@ -123,6 +123,25 @@ describe('reading the workbook', () => {
   })
 })
 
+describe('enrichment files', () => {
+  it('reads elevation gain, time, and AllTrails link columns and matches saved trails', () => {
+    const existing = [newTrail({ name: 'Ridge Lakes', status: 'completed' as const })]
+    const csv = [
+      'Trail,Elevation gain (ft),Time (hours),AllTrails Link',
+      'Ridge Lakes,"1,016",1.9,https://www.alltrails.com/trail/us/california/ridge-lakes',
+      'Unknown Peak,not sure,,',
+    ].join('\n')
+    const p = parseCsv(csv, 'enrichment.csv', existing)
+    const ridge = p.rows.find((r) => r.trail.name === 'Ridge Lakes')!
+    expect(ridge.action).toBe('update')
+    expect(ridge.trail.elevationGainFt).toBe(1016)
+    expect(ridge.trail.estMinutes).toBe(114)
+    expect(ridge.trail.sourceLink).toContain('alltrails.com')
+    const unknown = p.rows.find((r) => r.trail.name === 'Unknown Peak')!
+    expect(unknown.flags.some((f) => f.includes('elevation gain'))).toBe(true)
+  })
+})
+
 describe('CSV fallback', () => {
   it('reads a CSV copy, including section rows, but without links', () => {
     const csv = [

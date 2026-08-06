@@ -33,6 +33,11 @@ const KNOWN_HEADERS: Record<string, string> = {
   'trailhead': 'trailhead',
   'drive time': 'driveTime',
   'date': 'date',
+  // Enrichment columns (e.g. a file of AllTrails facts to fill blanks).
+  'elevation gain (ft)': 'gain',
+  'elevation gain': 'gain',
+  'time (hours)': 'timeHours',
+  'alltrails link': 'sourceLink',
 }
 
 export interface CellValue {
@@ -189,6 +194,19 @@ function rowToTrail(
   const status = parseStatus(c.status?.text ?? '')
   if (status.flag) flags.push(status.flag)
 
+  let gainFt: number | null = null
+  if (c.gain?.text) {
+    const n = Number(c.gain.text.replace(/[,\s]|ft\.?$/gi, ''))
+    if (Number.isFinite(n)) gainFt = n
+    else flags.push(`Couldn't read the elevation gain "${c.gain.text}" — please check it.`)
+  }
+  let estMinutes: number | null = null
+  if (c.timeHours?.text) {
+    const n = Number(c.timeHours.text)
+    if (Number.isFinite(n)) estMinutes = Math.round(n * 60)
+    else flags.push(`Couldn't read the time "${c.timeHours.text}" — please check it.`)
+  }
+
   const trail = newTrail({
     name: cleanText(c.trail?.text ?? ''),
     stateRegion: row.region,
@@ -203,7 +221,9 @@ function rowToTrail(
     permitLinkText: cleanText(c.permitLink?.text ?? ''),
     planningLink: c.planningLink?.link ?? '',
     planningLinkText: cleanText(c.planningLink?.text ?? ''),
-    sourceLink: c.trail?.link ?? '',
+    sourceLink: c.trail?.link || c.sourceLink?.link || cleanText(c.sourceLink?.text ?? ''),
+    elevationGainFt: gainFt,
+    estMinutes,
     trailhead: cleanText(c.trailhead?.text ?? ''),
     driveTime: cleanText(c.driveTime?.text ?? ''),
     notes: (c.notes?.text ?? '').trim(),
