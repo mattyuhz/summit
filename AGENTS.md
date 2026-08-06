@@ -19,7 +19,8 @@ Build a personal trails, trips, and gear journal from the requirements in `PROJE
 
 - Use Nuxt, Vue, and TypeScript.
 - Keep the site compatible with static publishing on GitHub Pages.
-- Store information in the browser for the first version.
+- Store information in the browser for the first version (IndexedDB, so it holds plenty and survives refreshes).
+- Make the site installable to a phone's home screen; on iPhone this also protects saved data from being cleared after long gaps between visits.
 - Keep storage behind a small data-access layer so cloud storage can replace it later.
 - Do not add Drizzle, a remote database, authentication, or Vercel during the first version.
 - Provide JSON backup/restore and user-friendly XLSX/CSV import plus CSV export.

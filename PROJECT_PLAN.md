@@ -174,6 +174,10 @@ Provides spreadsheet import, preview, backup download, and restore.
 
 ## 8. Spreadsheet import plan
 
+### What the real export showed (checked 2026-08-06)
+
+The workbook actually holds two lists, not one. The current tracker sheet matches the columns below (California trails). An older sheet also exists with trails across California, Colorado, Idaho, Oregon, Washington, and Wyoming — most of those appear nowhere else, so **both sheets are imported** and the handful of trails that appear in both are matched up rather than duplicated. AllTrails links are stored as clickable trail names, so the link is read from the name cell itself.
+
 ### Columns visible in the current sheet
 
 | Current column | Destination in the app |
@@ -230,6 +234,10 @@ Future imports should match likely duplicates and offer to update them rather th
 
 A ChatGPT connection to Google Drive may help work with the source spreadsheet, but it does not automatically give the finished app access to AllTrails or create a live data pipeline.
 
+### Claude AllTrails connection (added 2026-08-06)
+
+Claude has an official AllTrails connection available during working sessions. It looks up public trail information only — it cannot see a personal AllTrails account, saved lists, or completed hikes. The app itself never uses it: the app stays a simple website with no logins and no outside connections. Instead, Claude can use it while helping with research — looking up a trail's distance, trailhead, or conditions — and turn the results into rows for the app's normal import preview, labeled with where they came from and when. The same applies to Claude's Google Calendar connection for suggesting trip dates.
+
 ## 10. What is intentionally postponed
 
 - Accounts and passwords
@@ -245,6 +253,7 @@ A ChatGPT connection to Google Drive may help work with the source spreadsheet, 
 - AI-generated trail summaries
 - Complex recommendation formulas
 - Paid services
+- Combining nearby trails into a single trip (for now, a trip belongs to one trail, but the data is stored so this can be added later)
 
 ## 11. Roadmap
 
@@ -309,11 +318,11 @@ Treat user-controlled imports as the dependable path. Do not make the core app d
 
 ## 14. Decisions to confirm during the build
 
-These do not block the initial setup and can be decided when their screen is designed:
+Current choices (agreed 2026-08-06; any of these can change later):
 
-- The app name
-- Whether ratings use five stars or a ten-point scale
-- Whether personal rank is an exact number or simply favorites/tier groups
-- The preferred future-trail priority labels
-- Which gear feedback choices are most useful
-- Whether the Home screen should emphasize upcoming trips, top trail ideas, or recent history
+- The app name: **Summit**
+- Ratings: **five stars**
+- Personal rank: **a favorite marker plus an optional rank number**
+- Future-trail priority labels: **Now / Soon / Someday**
+- Gear feedback choices: **the six listed in section 5.C**, shown as tap-to-toggle labels, plus a free-form note
+- Home screen: **upcoming trips first, then high-priority trail ideas**
