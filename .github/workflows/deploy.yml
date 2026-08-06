@@ -1,0 +1,59 @@
+name: Publish to GitHub Pages
+
+on:
+  push:
+    branches:
+      - main
+      - claude/summit-plan-assessment-q0h7ub
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install
+        run: npm ci
+      - name: Test
+        run: npm test
+      - name: Build the site
+        run: npm run generate
+        env:
+          NUXT_APP_BASE_URL: /summit/
+      - name: Add a fallback page so trail links open directly
+        run: |
+          if [ ! -f .output/public/404.html ]; then
+            cp .output/public/index.html .output/public/404.html
+          fi
+      - name: Set up Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - name: Upload site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: .output/public
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish
+        id: deployment
+        uses: actions/deploy-pages@v4
