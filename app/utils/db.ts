@@ -4,10 +4,11 @@
  * Uses the browser's built-in database (IndexedDB) via Dexie.
  */
 import Dexie, { type Table } from 'dexie'
-import type { ImportLogEntry, Trail } from './types'
+import type { ImportLogEntry, Trail, Trip } from './types'
 
 class SummitDb extends Dexie {
   trails!: Table<Trail, string>
+  trips!: Table<Trip, string>
   importLogs!: Table<ImportLogEntry, string>
   settings!: Table<{ key: string; value: string }, string>
 
@@ -15,6 +16,12 @@ class SummitDb extends Dexie {
     super('summit')
     this.version(1).stores({
       trails: 'id, name, stateRegion, status, priority',
+      importLogs: 'id, when',
+      settings: 'key',
+    })
+    this.version(2).stores({
+      trails: 'id, name, stateRegion, status, priority',
+      trips: 'id, status, plannedStart',
       importLogs: 'id, when',
       settings: 'key',
     })
@@ -61,6 +68,28 @@ export const trailStore = {
   },
   async count(): Promise<number> {
     return db().trails.count()
+  },
+}
+
+export const tripStore = {
+  async list(): Promise<Trip[]> {
+    return db().trips.toArray()
+  },
+  async get(id: string): Promise<Trip | undefined> {
+    return db().trips.get(id)
+  },
+  async put(trip: Trip): Promise<void> {
+    await db().trips.put(plain({ ...trip, updatedAt: new Date().toISOString() }))
+  },
+  async remove(id: string): Promise<void> {
+    await db().trips.delete(id)
+  },
+  async replaceAll(trips: Trip[]): Promise<void> {
+    const rows = plain(trips)
+    await db().transaction('rw', db().trips, async () => {
+      await db().trips.clear()
+      await db().trips.bulkPut(rows)
+    })
   },
 }
 

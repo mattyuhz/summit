@@ -1,8 +1,22 @@
 <script setup lang="ts">
 import { settingsStore } from '~/utils/db'
+import { fmtMiles, fmtPlannedRange, tripTotals } from '~/utils/tripmath'
 import { PRIORITY_LABELS } from '~/utils/types'
 
 const { trails, loaded } = useTrails()
+const { trips } = useTrips()
+const upcoming = computed(() =>
+  trips.value
+    .filter((t) => t.status === 'planned')
+    .sort((a, b) => (a.plannedStart || '9999') < (b.plannedStart || '9999') ? -1 : 1)
+    .slice(0, 4),
+)
+const recentTrips = computed(() =>
+  trips.value
+    .filter((t) => t.status === 'completed')
+    .sort((a, b) => (b.actualStart || b.updatedAt) < (a.actualStart || a.updatedAt) ? -1 : 1)
+    .slice(0, 4),
+)
 const lastBackup = ref('')
 
 onMounted(async () => {
@@ -51,6 +65,26 @@ const backupNote = computed(() => {
     </div>
 
     <template v-else-if="loaded">
+      <div class="card">
+        <h2>Trips up next</h2>
+        <p v-if="!upcoming.length" class="muted">
+          Nothing planned yet. <NuxtLink to="/plan">Plan a trip</NuxtLink> — pick trails, lay out the days, watch the miles add up.
+        </p>
+        <NuxtLink v-for="t in upcoming" :key="t.id" :to="`/trips/${t.id}`" class="trail-item">
+          <span class="name">{{ t.name }}</span>
+          <div class="facts">{{ [fmtPlannedRange(t.plannedStart, t.days.length) || 'no date yet', tripTotals(t).hasMiles ? fmtMiles(tripTotals(t).miles) + ' mi' : '', `${t.days.length} day${t.days.length === 1 ? '' : 's'}`].filter(Boolean).join(' · ') }}</div>
+        </NuxtLink>
+      </div>
+
+      <div v-if="recentTrips.length" class="card">
+        <h2>Recent trips</h2>
+        <NuxtLink v-for="t in recentTrips" :key="t.id" :to="`/trips/${t.id}`" class="trail-item">
+          <span class="name">{{ t.name }}</span>
+          <span v-if="t.favorite" style="margin-left:6px">★</span>
+          <div class="facts">{{ [t.actualStart, t.rating ? '★'.repeat(t.rating) : ''].filter(Boolean).join(' · ') }}</div>
+        </NuxtLink>
+      </div>
+
       <div class="card">
         <h2>Trail ideas up next</h2>
         <p v-if="!ideas.length" class="muted">No trails have a priority yet. Open a trail and set it to Now, Soon, or Someday.</p>

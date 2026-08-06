@@ -5,9 +5,9 @@
  */
 import { z } from 'zod'
 import Papa from 'papaparse'
-import type { ImportLogEntry, Trail } from './types'
+import type { ImportLogEntry, Trail, Trip } from './types'
 
-export const BACKUP_VERSION = 1
+export const BACKUP_VERSION = 2
 
 const trailSchema = z.object({
   id: z.string(),
@@ -25,6 +25,8 @@ const trailSchema = z.object({
   planningLink: z.string().default(''),
   planningLinkText: z.string().default(''),
   sourceLink: z.string().default(''),
+  elevationGainFt: z.number().nullable().default(null),
+  estMinutes: z.number().nullable().default(null),
   trailhead: z.string().default(''),
   driveTime: z.string().default(''),
   notes: z.string().default(''),
@@ -44,6 +46,36 @@ const trailSchema = z.object({
   updatedAt: z.string(),
 })
 
+const tripSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  status: z.enum(['planned', 'completed', 'cancelled', 'skipped']).default('planned'),
+  days: z.array(z.object({
+    id: z.string(),
+    segments: z.array(z.object({
+      id: z.string(),
+      trailId: z.string().nullable().default(null),
+      name: z.string().default(''),
+      miles: z.number().nullable().default(null),
+      gainFt: z.number().nullable().default(null),
+      minutes: z.number().nullable().default(null),
+      note: z.string().default(''),
+    })).default([]),
+  })).default([]),
+  plannedStart: z.string().default(''),
+  actualStart: z.string().default(''),
+  actualEnd: z.string().default(''),
+  actualMiles: z.number().nullable().default(null),
+  actualDays: z.number().nullable().default(null),
+  rating: z.number().nullable().default(null),
+  rank: z.number().nullable().default(null),
+  favorite: z.boolean().default(false),
+  notes: z.string().default(''),
+  packListUrl: z.string().default(''),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+})
+
 const importLogSchema = z.object({
   id: z.string(),
   when: z.string(),
@@ -59,17 +91,19 @@ const backupSchema = z.object({
   formatVersion: z.literal(BACKUP_VERSION),
   exportedAt: z.string(),
   trails: z.array(trailSchema),
+  trips: z.array(tripSchema).default([]),
   importLogs: z.array(importLogSchema).default([]),
 })
 
 export type Backup = z.infer<typeof backupSchema>
 
-export function makeBackup(trails: Trail[], importLogs: ImportLogEntry[]): Backup {
+export function makeBackup(trails: Trail[], trips: Trip[], importLogs: ImportLogEntry[]): Backup {
   return {
     app: 'summit',
     formatVersion: BACKUP_VERSION,
     exportedAt: new Date().toISOString(),
     trails,
+    trips,
     importLogs,
   }
 }
@@ -80,7 +114,7 @@ export interface RestoreCheck {
   problem: string
 }
 
-/** Check a backup file before anything is replaced. */
+/** Check a backup file before anything is replaced. Older backups are upgraded. */
 export function checkBackup(jsonText: string): RestoreCheck {
   let data: unknown
   try {
@@ -88,11 +122,17 @@ export function checkBackup(jsonText: string): RestoreCheck {
   } catch {
     return { ok: false, backup: null, problem: 'This file isn\'t readable as a backup. It should be a .json file downloaded from the Backup page.' }
   }
+  const anyData = data as any
+  // Version 1 backups (before trips existed) upgrade in place: the trail
+  // fields added later all have safe defaults, and trips start empty.
+  if (anyData && anyData.app === 'summit' && anyData.formatVersion === 1) {
+    anyData.formatVersion = BACKUP_VERSION
+    anyData.trips = anyData.trips ?? []
+  }
   const result = backupSchema.safeParse(data)
   if (!result.success) {
-    const anyData = data as any
     if (anyData && anyData.app === 'summit' && anyData.formatVersion !== BACKUP_VERSION) {
-      return { ok: false, backup: null, problem: `This backup was made by a different version of Summit (version ${anyData.formatVersion}). This version reads backups of version ${BACKUP_VERSION}.` }
+      return { ok: false, backup: null, problem: `This backup was made by a newer version of Summit (version ${anyData.formatVersion}). This version reads backups up to version ${BACKUP_VERSION}.` }
     }
     return { ok: false, backup: null, problem: 'This file doesn\'t look like a Summit backup.' }
   }

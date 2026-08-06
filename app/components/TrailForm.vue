@@ -63,6 +63,22 @@ const daysMaxText = computed({
         </div>
       </label>
       <label class="field">
+        <span>Elevation gain (feet)</span>
+        <input
+          type="number" step="50" min="0" inputmode="numeric"
+          :value="t.elevationGainFt ?? ''"
+          @input="set('elevationGainFt', ($event.target as HTMLInputElement).value === '' ? null : Number(($event.target as HTMLInputElement).value))"
+        >
+      </label>
+      <label class="field">
+        <span>Hiking time (hours) <span class="muted">(estimated from miles + climb when blank)</span></span>
+        <input
+          type="number" step="0.5" min="0" inputmode="decimal"
+          :value="t.estMinutes == null ? '' : Math.round(t.estMinutes / 6) / 10"
+          @input="set('estMinutes', ($event.target as HTMLInputElement).value === '' ? null : Math.round(Number(($event.target as HTMLInputElement).value) * 60))"
+        >
+      </label>
+      <label class="field">
         <span>Status</span>
         <select :value="t.status" @change="set('status', ($event.target as HTMLSelectElement).value as Trail['status'])">
           <option value="idea">Idea</option>

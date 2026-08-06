@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { checkBackup, makeBackup, trailsToCsv, type Backup } from '~/utils/backup'
-import { importLogStore, settingsStore, trailStore } from '~/utils/db'
+import { importLogStore, settingsStore, trailStore, tripStore } from '~/utils/db'
 import { parseCsv, parseXlsx, type ImportPreview } from '~/utils/importer'
 import type { ImportLogEntry } from '~/utils/types'
 
 const { trails, refresh } = useTrails()
+const { refresh: refreshTrips } = useTrips()
 
 const preview = ref<ImportPreview | null>(null)
 const parsing = ref(false)
@@ -119,7 +120,7 @@ function download(name: string, text: string, type: string) {
 }
 
 async function downloadBackup() {
-  const backup = makeBackup(await trailStore.list(), await importLogStore.list())
+  const backup = makeBackup(await trailStore.list(), await tripStore.list(), await importLogStore.list())
   const day = new Date().toISOString().slice(0, 10)
   download(`summit-backup-${day}.json`, JSON.stringify(backup, null, 2), 'application/json')
   await settingsStore.set('lastBackupAt', new Date().toISOString())
@@ -145,11 +146,13 @@ async function applyRestore() {
   const b = restoreCheck.value?.backup
   if (!b) return
   await trailStore.replaceAll(b.trails)
+  await tripStore.replaceAll(b.trips as any)
   await importLogStore.replaceAll(b.importLogs)
   await refresh()
+  await refreshTrips()
   logs.value = await importLogStore.list()
   restoreCheck.value = null
-  restoreDone.value = `Restored ${b.trails.length} trails from the backup made ${new Date(b.exportedAt).toLocaleDateString()}.`
+  restoreDone.value = `Restored ${b.trails.length} trails and ${b.trips.length} trips from the backup made ${new Date(b.exportedAt).toLocaleDateString()}.`
 }
 </script>
 
@@ -288,8 +291,8 @@ async function applyRestore() {
         <p v-if="restoreCheck.problem" class="notice">{{ restoreCheck.problem }}</p>
         <div v-else-if="restoreCheck.backup" class="notice">
           This backup was made {{ new Date(restoreCheck.backup.exportedAt).toLocaleString() }} and holds
-          <strong>{{ restoreCheck.backup.trails.length }} trails</strong>.
-          Restoring will replace the <strong>{{ trails.length }} trails</strong> currently in the app.
+          <strong>{{ restoreCheck.backup.trails.length }} trails and {{ restoreCheck.backup.trips.length }} trips</strong>.
+          Restoring will replace everything currently in the app ({{ trails.length }} trails).
           <p style="margin-bottom:0">
             <button class="btn" @click="applyRestore">Yes, replace everything</button>
             &nbsp;

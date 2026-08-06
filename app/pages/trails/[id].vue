@@ -1,10 +1,30 @@
 <script setup lang="ts">
 import { trailStore } from '~/utils/db'
-import { PRIORITY_LABELS, STATUS_LABELS, type Trail } from '~/utils/types'
+import { fmtPlannedRange } from '~/utils/tripmath'
+import { newDay, newSegment, newTrip, PRIORITY_LABELS, STATUS_LABELS, TRIP_STATUS_LABELS, type Trail } from '~/utils/types'
 
 const route = useRoute()
 const router = useRouter()
 const { save, remove, refresh } = useTrails()
+const { trips, save: saveTrip } = useTrips()
+
+const tripsHere = computed(() =>
+  trips.value.filter((tr) => tr.days.some((d) => d.segments.some((s) => s.trailId === trail.value?.id))),
+)
+
+/** Turn a spreadsheet "Completed …" note into a real recorded trip. */
+async function convertToTrip() {
+  const t = trail.value!
+  const trip = newTrip({
+    name: t.name,
+    status: 'completed',
+    days: [{ ...newDay(), segments: [newSegment({ trailId: t.id, name: t.name, miles: t.estMiles, gainFt: t.elevationGainFt, minutes: t.estMinutes })] }],
+    actualMiles: t.estMiles,
+    notes: t.importedStatus ? `From the spreadsheet: "${t.importedStatus.replace(/\s+/g, ' ')}" — confirm the dates.` : '',
+  })
+  await saveTrip(trip)
+  router.push(`/trips/${trip.id}`)
+}
 
 const trail = ref<Trail | null>(null)
 const editing = ref(false)
@@ -76,6 +96,7 @@ function daysLabel(t: Trail): string {
           <template v-if="trail.location"><dt>Location</dt><dd>{{ trail.location }}</dd></template>
           <template v-if="trail.estMiles != null || trail.estMilesText"><dt>Miles (est)</dt><dd>{{ trail.estMiles ?? trail.estMilesText }}</dd></template>
           <template v-if="trail.estDaysMin != null || trail.estDaysText"><dt>Days (est)</dt><dd>{{ daysLabel(trail) }}</dd></template>
+          <template v-if="trail.elevationGainFt != null"><dt>Elevation gain</dt><dd>{{ trail.elevationGainFt.toLocaleString() }} ft</dd></template>
           <template v-if="trail.permitType"><dt>Permit</dt><dd>{{ trail.permitType }}</dd></template>
           <template v-if="trail.permitLink || trail.permitLinkText">
             <dt>Permit page</dt>
@@ -97,9 +118,27 @@ function daysLabel(t: Trail): string {
         <p v-if="trail.notes" style="white-space: pre-wrap; margin-bottom: 0"><strong>Notes:</strong> {{ trail.notes }}</p>
       </div>
 
-      <div v-if="!editing" style="display:flex; gap:8px">
-        <button class="btn" @click="startEdit">Edit trail</button>
+      <div v-if="!editing" style="display:flex; gap:8px; flex-wrap:wrap">
+        <NuxtLink class="btn" :to="`/plan?trail=${trail.id}`">Plan a trip here</NuxtLink>
+        <button class="btn secondary" @click="startEdit">Edit trail</button>
         <button class="btn danger" @click="onDelete">Delete</button>
+      </div>
+
+      <div v-if="trail.status === 'completed' && trail.importedStatus && !tripsHere.length" class="notice">
+        Your spreadsheet marked this completed ("{{ trail.importedStatus.replace(/\s+/g, ' ') }}") but it has no trip record yet.
+        <p style="margin-bottom:0">
+          <button class="btn small" @click="convertToTrip">Turn it into a recorded trip</button>
+        </p>
+      </div>
+
+      <div v-if="tripsHere.length" class="card">
+        <h2>Trips on this trail</h2>
+        <NuxtLink v-for="tr in tripsHere" :key="tr.id" :to="`/trips/${tr.id}`" class="trail-item">
+          <span class="name">{{ tr.name }}</span>
+          <span :class="`badge ${tr.status === 'completed' ? 'completed' : tr.status === 'planned' ? 'planned' : 'idea'}`" style="margin-left:8px">{{ TRIP_STATUS_LABELS[tr.status] }}</span>
+          <span v-if="tr.rating" class="muted small" style="margin-left:8px">{{ '★'.repeat(tr.rating) }}</span>
+          <div class="facts">{{ tr.status === 'planned' ? fmtPlannedRange(tr.plannedStart, tr.days.length) : (tr.actualStart || '') }}</div>
+        </NuxtLink>
       </div>
 
       <div v-else class="card">

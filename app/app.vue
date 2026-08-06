@@ -14,7 +14,9 @@ onMounted(() => { askToKeepData() })
       <nav aria-label="Main">
         <NuxtLink to="/">Home</NuxtLink>
         <NuxtLink to="/trails">Trails</NuxtLink>
-        <NuxtLink to="/data">Import &amp; Backup</NuxtLink>
+        <NuxtLink to="/plan">Plan</NuxtLink>
+        <NuxtLink to="/trips">Trips</NuxtLink>
+        <NuxtLink to="/data">Backup</NuxtLink>
       </nav>
     </header>
     <main class="container">

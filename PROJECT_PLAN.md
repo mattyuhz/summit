@@ -253,7 +253,6 @@ Claude has an official AllTrails connection available during working sessions. I
 - AI-generated trail summaries
 - Complex recommendation formulas
 - Paid services
-- Combining nearby trails into a single trip (for now, a trip belongs to one trail, but the data is stored so this can be added later)
 
 ## 11. Roadmap
 
@@ -266,6 +265,8 @@ Import trails, browse and filter them, edit trail details, save data in the brow
 ### Phase 2 — Add the trip journal
 
 Plan trips, record completed trips, and add dates, actual mileage, ratings, ranks, favorites, and notes.
+
+**Decision (2026-08-06):** Phase 2 centers on a **planning mode** with live totals, inspired by how Mahonia handles pack weight. A trip is laid out day by day — Day 1, Day 2 — by adding trails from the library, while big running numbers at the top show total miles, elevation gain, estimated time, and days. Time is estimated from distance and climb when not set by hand. A day can hold more than one trail, which delivers the "combine nearby trails into one trip" wish early. Trails gained two optional fields to feed this: elevation gain and hiking time.
 
 ### Phase 3 — Learn from gear
 
